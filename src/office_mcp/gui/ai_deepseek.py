@@ -51,7 +51,7 @@ _SYSTEM = """你是 WPE（免费办公套件）内置的 AI 助手，通过工�
 - **PPT 美化流程**：①pptx_style_deck 一键定主题（选一个预设即可）；②要点多的页面
   精简文字（每页 ≤6 条、每条 ≤20 字，多余内容拆页或放备注）；③流程/步骤类内容用
   pptx_add_flowchart（新开一页只放标题+流程图，效果最好）；④数据用 pptx_add_chart；
-  ⑤强调元素用 pptx_add_shape。图形坐标都是画布百分比（0-100）。
+  ⑤强调元素用 pptx_add_shape；⑥做完可用 pptx_add_transitions 给全套页面加翻页切换动效（如 fade/push）。图形坐标都是画布百分比（0-100）。
 - 需要实时资料/数据时用 web_search 搜索、web_read 抓正文，写进文档要注明来源；
   没查到的不要编造。文案/翻译类任务尽管发挥。用中文回复。"""
 
@@ -160,6 +160,9 @@ TOOLS = [
        {"path": _PATH, "slide_index": _INT, "image_path": {"type": "string", "description": "图片绝对路径"},
         "x": {"type": "number"}, "y": {"type": "number"}, "w": {"type": "number"}},
        ["path", "slide_index", "image_path"]),
+    _t("pptx_add_transitions", "给 PPT 加翻页切换动效（fade/push/wipe/cover/cut/split/dissolve 等），默认全套页面统一。注意只是页面间切换，非元素入场动画",
+       {"path": _PATH, "effect": _STR, "speed": _STR, "direction": _STR, "slide_index": _INT},
+       ["path"]),
     _t("pdf_read", "读取 PDF 文本", {"path": _PATH, "pages": {"type": "string", "description": "如 1-3,7，省略=全部"}}, ["path"]),
     _t("office_to_pdf", "把 Word/Excel/PPT（含老格式 doc/xls/ppt）转换为 PDF",
        {"path": _PATH, "output_path": {"type": "string", "description": "输出 PDF 路径，省略=同目录同名 .pdf"},
@@ -259,6 +262,8 @@ async def _dispatch(name: str, args: dict, converted: list | None = None) -> str
             return await P.pptx_add_chart(P.PptxChartInput(**args))
         if name == "pptx_add_image":
             return await P.pptx_add_image(P.PptxAddImageInput(**args))
+        if name == "pptx_add_transitions":
+            return await P.pptx_add_transitions(P.PptxTransitionInput(**args))
         if name == "pdf_read":
             return await PDF.pdf_read(PDF.PdfReadInput(**args))
         if name == "web_search":

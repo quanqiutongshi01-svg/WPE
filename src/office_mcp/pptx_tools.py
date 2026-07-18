@@ -7,7 +7,8 @@ from typing import Optional
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
-from pptx.oxml.ns import qn
+from pptx.oxml import parse_xml
+from pptx.oxml.ns import nsmap, qn
 from pptx.util import Inches, Pt
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -682,6 +683,85 @@ async def pptx_add_image(params: PptxAddImageInput) -> str:
         slide.shapes.add_picture(str(img), _pct(params.x, sw), _pct(params.y, sh), width=_pct(params.w, sw))
         prs.save(str(p))
         return f"已在第 {params.slide_index + 1} 页插入图片 {img.name}"
+    except Exception as e:
+        return fail(e)
+
+
+# ---------- 页面切换动效（M31）：往 slide XML 注入 <p:transition> ----------
+
+_P = "http://schemas.openxmlformats.org/presentationml/2006/main"
+# 每种切换的内层元素（dir 支持方向的会用 {dir} 占位）
+_TRANSITIONS = {
+    "fade": "<p:fade/>",
+    "push": '<p:push dir="{dir}"/>',
+    "wipe": '<p:wipe dir="{dir}"/>',
+    "cover": '<p:cover dir="{dir}"/>',
+    "cut": "<p:cut/>",
+    "split": '<p:split orient="horz" dir="out"/>',
+    "random": "<p:random/>",
+    "dissolve": "<p:dissolve/>",
+    "circle": "<p:circle/>",
+    "wedge": "<p:wedge/>",
+}
+_DIR_MAP = {"left": "l", "right": "r", "up": "u", "down": "d", "l": "l", "r": "r", "u": "u", "d": "d"}
+
+
+class PptxTransitionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    path: str = Field(..., description=".pptx 文件的绝对路径")
+    effect: str = Field(default="fade", description=f"切换效果：{'/'.join(_TRANSITIONS)}")
+    speed: str = Field(default="med", description="速度：slow / med / fast")
+    direction: str = Field(default="left", description="方向（push/wipe/cover 用）：left/right/up/down")
+    slide_index: Optional[int] = Field(default=None, description="只给某页加（0 起）；省略=全部页")
+
+
+@mcp.tool(
+    name="pptx_add_transitions",
+    annotations={
+        "title": "PPT 添加页面切换动效",
+        "readOnlyHint": False,
+        "destructiveHint": True,
+        "idempotentHint": True,
+        "openWorldHint": False,
+    },
+)
+async def pptx_add_transitions(params: PptxTransitionInput) -> str:
+    """给幻灯片添加翻页切换动效（淡入/推移/擦除/覆盖等）。默认全套页面统一应用。
+
+    注意：这是"页面之间的切换"动画；元素逐个入场的动画本工具不支持。
+    """
+    try:
+        if params.effect not in _TRANSITIONS:
+            return f"Error: 未知效果 {params.effect}。可选：{'/'.join(_TRANSITIONS)}"
+        if params.speed not in ("slow", "med", "fast"):
+            return f"Error: speed 只能是 slow/med/fast"
+        p = resolve_path(params.path, must_exist=True, expect_suffix=".pptx")
+        prs = _open_pptx(p)
+        d = _DIR_MAP.get(params.direction.lower(), "l")
+        inner = _TRANSITIONS[params.effect].format(dir=d)
+        xml = f'<p:transition xmlns:p="{_P}" spd="{params.speed}">{inner}</p:transition>'
+
+        slides = list(prs.slides)
+        if params.slide_index is not None:
+            if params.slide_index >= len(slides):
+                return f"Error: 页码超界：共 {len(slides)} 页"
+            slides = [slides[params.slide_index]]
+        n = 0
+        for slide in slides:
+            sld = slide._element  # noqa: SLF001 — CT_Slide 元素
+            for old in sld.findall(qn("p:transition")):
+                sld.remove(old)
+            trans = parse_xml(xml)
+            # 架构顺序：cSld, clrMapOvr, transition, timing —— 插到 timing 前，否则追加
+            timing = sld.find(qn("p:timing"))
+            if timing is not None:
+                timing.addprevious(trans)
+            else:
+                sld.append(trans)
+            n += 1
+        prs.save(str(p))
+        scope = f"第 {params.slide_index + 1} 页" if params.slide_index is not None else f"全部 {n} 页"
+        return f"已为 {p.name} 的{scope}添加「{params.effect}」切换动效（速度 {params.speed}）"
     except Exception as e:
         return fail(e)
 
