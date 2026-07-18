@@ -121,8 +121,13 @@ async def index() -> FileResponse:
 @app.get("/static/{name:path}")
 async def static_file(name: str) -> FileResponse:
     target = (STATIC / name).resolve()
-    # 防目录穿越：解析后必须仍在 static 目录内
-    if not str(target).startswith(str(STATIC.resolve()) + "/") or not target.is_file():
+    # 防目录穿越：解析后必须仍在 static 目录内。
+    # 用 Path.relative_to 跨平台判断（旧代码用 startswith(...+"/") 在 Windows 反斜杠下恒 False → 全 404）
+    try:
+        target.relative_to(STATIC.resolve())
+    except ValueError:
+        return FileResponse(STATIC / "index.html", status_code=404)
+    if not target.is_file():
         return FileResponse(STATIC / "index.html", status_code=404)
     return FileResponse(target)
 
