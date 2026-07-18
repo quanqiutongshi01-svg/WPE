@@ -1,0 +1,31 @@
+[project]
+name = "office-mcp"
+version = "0.1.0"
+description = "本地 MCP 服务器：把 Word/Excel/PPT/PDF 文档能力开放给任何支持 MCP 的 AI 智能体"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp[cli]>=1.2.0",
+    "python-docx>=1.1.2",
+    "openpyxl>=3.1.0",
+    "python-pptx>=1.0.0",
+    "pypdf>=5.0.0",
+    "pymupdf>=1.24.0",
+    "pdf2docx>=0.5.8",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.29.0",
+    "pywebview>=5.0",
+    "rapidocr-onnxruntime>=1.4.4",
+    "pdfplumber>=0.11.10",
+    "ddgs>=9.14.4",
+]
+
+[project.scripts]
+office-mcp = "office_mcp.server:main"
+office-app = "office_mcp.gui.desktop:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/office_mcp"]

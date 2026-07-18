@@ -1,0 +1,76 @@
+/* WPE 共享 UI：图标、对话框、右键菜单、动效基础 */
+
+.wpe-ic { flex: none; vertical-align: middle; }
+.wpe-file-ic { flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.12)); }
+
+/* 通用按钮（对话框/菜单用） */
+.wpe-btn {
+  border: 1px solid #d4d9e1; background: #fff; color: #23272f;
+  padding: 8px 18px; border-radius: 9px; font-size: 13px; cursor: pointer;
+  transition: background .14s, border-color .14s, transform .08s;
+}
+.wpe-btn:hover { border-color: #3b6cf0; color: #3b6cf0; }
+.wpe-btn:active { transform: scale(.97); }
+.wpe-btn.primary { background: #3b6cf0; border-color: #3b6cf0; color: #fff; font-weight: 600; }
+.wpe-btn.primary:hover { background: #2f5cd8; color: #fff; }
+.wpe-btn.danger { background: #e5484d; border-color: #e5484d; color: #fff; }
+.wpe-btn.danger:hover { background: #cf3a3f; color: #fff; }
+
+/* 对话框 */
+.wpe-modal-back {
+  position: fixed; inset: 0; z-index: 500; background: rgba(15,20,28,.42);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity .16s ease;
+  backdrop-filter: blur(2px);
+}
+.wpe-modal-back.show { opacity: 1; }
+.wpe-modal-card {
+  background: #fff; border-radius: 16px; padding: 22px 24px; min-width: 340px; max-width: 460px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.32);
+  transform: translateY(8px) scale(.98); transition: transform .18s cubic-bezier(.2,.9,.3,1.2);
+}
+.wpe-modal-back.show .wpe-modal-card { transform: translateY(0) scale(1); }
+.wpe-modal-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+.wpe-modal-text { font-size: 14px; line-height: 1.7; color: #444d59; }
+.wpe-modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.wpe-input {
+  width: 100%; border: 1px solid #d4d9e1; border-radius: 9px; padding: 9px 12px; font-size: 14px;
+  transition: border-color .14s, box-shadow .14s;
+}
+.wpe-input:focus { outline: none; border-color: #3b6cf0; box-shadow: 0 0 0 3px rgba(59,108,240,.15); }
+
+/* 右键菜单 */
+.wpe-ctx {
+  position: fixed; z-index: 600; min-width: 190px; padding: 6px;
+  background: #fff; border: 1px solid #e6eaf0; border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.2);
+  display: flex; flex-direction: column;
+  opacity: 0; transform: scale(.96); transform-origin: top left;
+  transition: opacity .12s, transform .12s;
+}
+.wpe-ctx.show { opacity: 1; transform: scale(1); }
+.wpe-ctx button {
+  display: flex; align-items: center; gap: 9px; text-align: left; border: 0; background: none;
+  padding: 8px 11px; border-radius: 8px; font-size: 13px; cursor: pointer; color: #23272f;
+}
+.wpe-ctx button:hover { background: #3b6cf0; color: #fff; }
+.wpe-ctx button.danger:hover { background: #e5484d; }
+.wpe-ctx button .wpe-ic { opacity: .7; }
+.wpe-ctx button:hover .wpe-ic { opacity: 1; }
+.wpe-ctx-sep { height: 1px; background: #edf0f4; margin: 4px 6px; }
+
+/* 深色适配 */
+body.dark .wpe-btn { background: #232a33; border-color: #333b46; color: #cdd6e0; }
+body.dark .wpe-btn.primary { background: #3b6cf0; border-color: #3b6cf0; color: #fff; }
+body.dark .wpe-modal-card { background: #1f242c; color: #d8dee8; }
+body.dark .wpe-modal-text { color: #aab4c0; }
+body.dark .wpe-input { background: #171c24; border-color: #333b46; color: #d8dee8; }
+body.dark .wpe-ctx { background: #232a33; border-color: #333b46; }
+body.dark .wpe-ctx button { color: #d8dee8; }
+body.dark .wpe-ctx-sep { background: #333b46; }
+
+/* 全局动效基础 */
+@media (prefers-reduced-motion: no-preference) {
+  .wpe-fade-in { animation: wpeFadeIn .22s ease both; }
+}
+@keyframes wpeFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

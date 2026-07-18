@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+build/
+electron/node_modules/
+electron/dist/
+.DS_Store
+uv.lock

@@ -1,0 +1,153 @@
+/* WPE Liquid Glass 设计系统（对齐 macOS 27 "Golden Gate"）
+   三支柱：玻璃材质（blur+saturate+rim 高光）· 同心圆角 · 弹簧动效
+   规则：玻璃只用于导航/控件层，内容层保持不透明；文字所在玻璃提高不透明度保可读。 */
+
+:root {
+  /* 玻璃材质（浅色） */
+  --glass-bg: rgba(255, 255, 255, 0.58);
+  --glass-bg-strong: rgba(255, 255, 255, 0.72);      /* 文字密集区用 */
+  --glass-dark-bg: rgba(28, 34, 44, 0.66);           /* 深色玻璃（顶栏等） */
+  --glass-dark-bg-strong: rgba(24, 29, 38, 0.80);
+  --glass-blur: 20px;
+  --glass-blur-small: 10px;
+  --glass-saturate: 180%;
+  --glass-rim: rgba(255, 255, 255, 0.70);
+  --glass-rim-faint: rgba(255, 255, 255, 0.22);
+  --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.08);
+  --glass-shadow-float: 0 18px 48px rgba(0, 0, 0, 0.22), 0 4px 12px rgba(0, 0, 0, 0.10);
+
+  /* 同心圆角体系：inner = outer − padding */
+  --radius-window: 26px;
+  --radius-panel: 26px;
+  --radius-menu: 18px;
+  --radius-card: 16px;
+  --radius-control: 999px;   /* 胶囊 */
+
+  /* 弹簧动效（linear() 采样弹簧方程；smooth 无回弹 / bouncy 轻微过冲） */
+  --spring-smooth: linear(0, 0.08, 0.24, 0.42, 0.58, 0.71, 0.81, 0.88, 0.93, 0.965, 0.985, 0.995, 1);
+  --spring-bouncy: linear(0, 0.15, 0.42, 0.72, 0.95, 1.055, 1.075, 1.045, 1.012, 0.995, 0.991, 0.998, 1);
+  --dur-quick: 0.28s;
+  --dur-panel: 0.46s;
+
+  /* 环境背景（玻璃需要可折射的底） */
+  --ambient-light: radial-gradient(1200px 700px at 12% -8%, #dfe8ff 0%, rgba(223,232,255,0) 55%),
+                   radial-gradient(1000px 640px at 105% 12%, #ffe9f3 0%, rgba(255,233,243,0) 50%),
+                   linear-gradient(180deg, #f2f4f9 0%, #eceff5 100%);
+  --ambient-dark: radial-gradient(1100px 660px at 10% -10%, #1d2a45 0%, rgba(29,42,69,0) 55%),
+                  radial-gradient(900px 600px at 108% 10%, #2a1e3c 0%, rgba(42,30,60,0) 50%),
+                  linear-gradient(180deg, #10141b 0%, #0d1117 100%);
+}
+
+/* ---------- 玻璃材质类 ---------- */
+.glass, .glass-strong, .glass-dark, .glass-dark-strong {
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+.glass {
+  background: var(--glass-bg);
+  box-shadow: inset 0 1px 0 0 var(--glass-rim), inset 0 0 0 1px var(--glass-rim-faint), var(--glass-shadow);
+}
+.glass-strong {
+  background: var(--glass-bg-strong);
+  box-shadow: inset 0 1px 0 0 var(--glass-rim), inset 0 0 0 1px var(--glass-rim-faint), var(--glass-shadow);
+}
+.glass-dark {
+  background: var(--glass-dark-bg);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 12px 32px rgba(0, 0, 0, 0.35);
+}
+.glass-dark-strong {
+  background: var(--glass-dark-bg-strong);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- 弹簧弹出（菜单/弹窗/提示通用） ---------- */
+@keyframes glass-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.965); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.glass-pop { animation: glass-pop var(--dur-panel) var(--spring-bouncy); }
+
+@keyframes glass-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- 无障碍降级：减少透明度时玻璃变实 ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-strong { background: rgba(250, 251, 253, 0.97); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .glass-dark, .glass-dark-strong { background: rgba(26, 31, 40, 0.97); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-pop { animation: glass-fade 0.15s ease; }
+  * { transition-duration: 0.01s !important; }
+}
+
+/* ============ macOS 27 微动效与光效（M19） ============ */
+/* 通用按钮：悬停轻浮起 + 按下弹性回缩 + 聚焦光环 */
+button, .ed-btn, .btn, .nav-item, .ftab, .vtoggle, .tab-add, .ai-toggle {
+  transition:
+    transform var(--dur-quick, .16s) var(--spring-bouncy, cubic-bezier(.34,1.56,.64,1)),
+    box-shadow var(--dur-quick, .16s) ease,
+    background-color var(--dur-quick, .16s) ease,
+    filter var(--dur-quick, .16s) ease;
+}
+button:hover, .ed-btn:hover, .btn:hover { transform: translateY(-1px); }
+button:active, .ed-btn:active, .btn:active { transform: translateY(0) scale(.955); }
+:is(button, .ed-btn, .btn, select, input, textarea):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(10,132,255,.45), 0 0 14px rgba(10,132,255,.30) !important;
+}
+
+/* 主按钮（保存/发送/新建等 primary）：悬停高光掠过（specular sweep） */
+.btn.primary, .ed-btn.primary, #ai-send {
+  position: relative; overflow: hidden; isolation: isolate;
+}
+.btn.primary::after, .ed-btn.primary::after, #ai-send::after {
+  content: ""; position: absolute; inset: -40% -60%; z-index: -1;
+  background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.42) 50%, transparent 58%);
+  transform: translateX(-130%) rotate(0.001deg);
+  transition: transform .55s cubic-bezier(.22,.61,.36,1);
+  pointer-events: none;
+}
+.btn.primary:hover::after, .ed-btn.primary:hover::after, #ai-send:hover::after {
+  transform: translateX(130%);
+}
+.btn.primary:hover, .ed-btn.primary:hover, #ai-send:hover {
+  box-shadow: 0 4px 18px rgba(59,108,240,.45), inset 0 1px 0 rgba(255,255,255,.25);
+}
+
+/* 文档卡片/最近条目：悬停玻璃浮起 */
+.doc-card, .recent-list .item, .recent-list .card {
+  transition: transform .2s var(--spring-bouncy, cubic-bezier(.34,1.56,.64,1)), box-shadow .2s ease;
+}
+.doc-card:hover, .recent-list .item:hover, .recent-list .card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(20,30,80,.16), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.doc-card:active { transform: translateY(0) scale(.97); }
+
+/* 标签页：活动标签底部流光 */
+.tab { transition: background .18s ease, transform .18s var(--spring-smooth, ease); }
+.tab:hover { transform: translateY(-1px); }
+.tab.active { position: relative; }
+.tab.active::after {
+  content: ""; position: absolute; left: 18%; right: 18%; bottom: 2px; height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(120,170,255,.95), transparent);
+  animation: tab-glow 2.6s ease-in-out infinite;
+}
+@keyframes tab-glow { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* 小鲸鱼：悬停呼吸光晕 */
+.wpe-pet:hover { box-shadow: inset 0 1px 0 0 rgba(255,255,255,.14), 0 8px 26px rgba(0,0,0,.35), 0 0 26px rgba(90,160,255,.55); }
+
+/* AI 发送中：气泡内容渐入 */
+.ai-msg { animation: glass-pop var(--dur-quick, .16s) var(--spring-smooth, ease); }
+
+/* 降级：减弱动效偏好时全部关闭 */
+@media (prefers-reduced-motion: reduce) {
+  button, .ed-btn, .btn, .doc-card, .tab, .wpe-pet { transition: none !important; animation: none !important; }
+  .btn.primary::after, .ed-btn.primary::after, #ai-send::after, .tab.active::after { display: none; }
+}

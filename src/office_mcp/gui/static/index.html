@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WPE</title>
+<link rel="stylesheet" href="/static/ui.css">
+<link rel="stylesheet" href="/static/glass.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; flex-direction: column;
+    background: var(--ambient-light);
+  }
+  body.dark { background: var(--ambient-dark); }
+  /* 顶部：玻璃工具栏（Liquid Glass 控件层浮于环境之上） */
+  .shell-top {
+    height: 48px; flex: none; display: flex; align-items: center; gap: 6px;
+    padding: 0 12px; overflow: visible; z-index: 10;
+    background: var(--glass-dark-bg);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    box-shadow: inset 0 -1px 0 0 rgba(255,255,255,0.07), 0 1px 12px rgba(0,0,0,0.18);
+  }
+  .shell-brand {
+    align-self: center; color: #fff; font-weight: 800; letter-spacing: 1px;
+    font-size: 16px; padding: 0 10px; flex: none;
+  }
+  .tabs { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    display: flex; align-items: center; gap: 7px; flex: none; max-width: 220px;
+    padding: 6px 12px; cursor: pointer; user-select: none;
+    color: #c6cedb; font-size: 13px; border-radius: var(--radius-control);
+    background: transparent;
+    transition: background var(--dur-quick) var(--spring-smooth), transform var(--dur-quick) var(--spring-smooth);
+  }
+  .tab:hover { background: rgba(255,255,255,0.10); }
+  .tab:active { transform: scale(0.97); }
+  .tab.active {
+    background: rgba(255,255,255,0.92); color: #23272f;
+    box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.9), 0 2px 8px rgba(0,0,0,0.22);
+  }
+  body.dark .tab.active { background: rgba(52,60,74,0.95); color: #e8edf4; }
+  .tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab-icon {
+    width: 18px; height: 18px; border-radius: 5px; flex: none; color: #fff;
+    font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .ti-word { background: #2b5ce6; } .ti-excel { background: #1f9d55; }
+  .ti-ppt { background: #e8582d; } .ti-pdf { background: #d93a3a; } .ti-home { background: #3b6cf0; }
+  .tab-dirty { color: #f0a13b; font-size: 15px; line-height: 1; display: none; flex: none; }
+  .tab.dirty .tab-dirty { display: inline; }
+  .tab-close {
+    border: 0; background: none; color: inherit; opacity: .55; cursor: pointer;
+    font-size: 14px; padding: 0 2px; border-radius: 4px; flex: none;
+  }
+  .tab-close:hover { opacity: 1; background: rgba(128,128,128,.25); }
+  .tab-add, .ai-toggle {
+    align-self: center; flex: none; border: 0; border-radius: var(--radius-control);
+    background: rgba(255,255,255,0.10); color: #c6cedb; cursor: pointer;
+    transition: background var(--dur-quick) var(--spring-smooth), transform var(--dur-quick) var(--spring-smooth);
+  }
+  .tab-add { width: 28px; height: 28px; font-size: 16px; }
+  .ai-toggle { margin-left: auto; font-size: 13px; padding: 6px 14px; }
+  .tab-add:hover, .ai-toggle:hover { background: #3b6cf0; color: #fff; }
+  .tab-add:active, .ai-toggle:active { transform: scale(0.94); }
+  /* 内容区 = 内容卡片（不透明内容层） + 玻璃 AI 侧栏 */
+  .content-row { flex: 1; display: flex; min-height: 0; padding: 10px; gap: 10px; }
+  .frames {
+    flex: 1; position: relative; border-radius: var(--radius-card);
+    overflow: hidden; box-shadow: var(--glass-shadow);
+    background: #f4f5f7;
+  }
+  body.dark .frames { background: #14171c; }
+  .ai-panel {
+    width: 340px; flex: none; display: flex; flex-direction: column;
+    color: #d8dee8; border-radius: var(--radius-card);
+    background: var(--glass-dark-bg-strong);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.10), var(--glass-shadow-float);
+    animation: glass-pop var(--dur-panel) var(--spring-bouncy);
+  }
+  .ai-panel.hidden { display: none; }
+  .ai-head {
+    display: flex; align-items: center; gap: 8px; padding: 12px 14px;
+    font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .ai-head button {
+    border: 0; border-radius: var(--radius-control); background: rgba(255,255,255,0.10); color: #aab6c5;
+    font-size: 12px; padding: 4px 12px; cursor: pointer;
+    transition: background var(--dur-quick) var(--spring-smooth);
+  }
+  .ai-head button:hover { background: #3b6cf0; color: #fff; }
+  .ai-head #ai-close { margin-left: auto; font-size: 14px; }
+  .ai-doc { padding: 8px 14px; font-size: 12px; color: #7d8a9e; border-bottom: 1px solid #242b36;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ai-log { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .ai-msg { max-width: 92%; padding: 9px 13px; border-radius: 16px; font-size: 13px;
+    line-height: 1.6; white-space: pre-wrap; word-break: break-word;
+    animation: glass-pop var(--dur-quick) var(--spring-smooth); }
+  .ai-msg.user { align-self: flex-end; background: #3b6cf0; color: #fff; border-bottom-right-radius: 6px; }
+  .ai-msg.ai { align-self: flex-start; background: rgba(255,255,255,0.10); border-bottom-left-radius: 6px; }
+  .ai-msg.error { align-self: flex-start; background: rgba(176,48,48,0.45); color: #f3b9b9; }
+  .ai-msg.thinking { opacity: .65; font-style: italic; }
+  .ai-input-row { padding: 10px 12px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; gap: 8px; }
+  .ai-input-row textarea {
+    flex: 1; resize: none; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px;
+    background: rgba(0,0,0,0.25); color: #d8dee8; padding: 8px 12px; font-size: 13px; font-family: inherit;
+    transition: border-color var(--dur-quick) var(--spring-smooth);
+  }
+  .ai-input-row textarea:focus { outline: none; border-color: #3b6cf0; }
+  .ai-input-row button {
+    align-self: flex-end; border: 0; border-radius: var(--radius-control); background: #3b6cf0; color: #fff;
+    padding: 8px 16px; font-size: 13px; cursor: pointer;
+    transition: transform var(--dur-quick) var(--spring-smooth);
+  }
+  .ai-input-row button:active { transform: scale(0.94); }
+  .ai-input-row button:disabled { opacity: .5; }
+  .frames iframe {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    border: 0; display: none; background: #f4f5f7;
+  }
+  .frames iframe.active { display: block; }
+  body.dark .frames iframe { background: #14171c; }
+
+  /* 引擎选择：低调的小下拉（一般用户不用碰） */
+  #ai-engine {
+    border: 1px solid rgba(255,255,255,0.10); border-radius: 999px;
+    background: rgba(0,0,0,0.28); color: #8a95a6;
+    font-size: 11px; padding: 3px 8px; cursor: pointer; -webkit-appearance: none;
+    transition: color var(--dur-quick) var(--spring-smooth), border-color var(--dur-quick) var(--spring-smooth);
+  }
+  #ai-engine:hover { color: #c6cfdb; border-color: rgba(255,255,255,0.22); }
+
+  /* 小鲸鱼宠物：悬浮 AI 入口（可拖动，轻轻浮动） */
+  .wpe-pet {
+    position: fixed; right: 26px; bottom: 30px; z-index: 900;
+    width: 54px; height: 54px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; cursor: grab; user-select: none;
+    background: var(--glass-dark-bg-strong);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.14), 0 8px 26px rgba(0,0,0,0.35);
+    animation: pet-bob 3.2s ease-in-out infinite;
+    transition: transform var(--dur-quick) var(--spring-bouncy);
+  }
+  .wpe-pet:hover { transform: scale(1.12); animation-play-state: paused; }
+  .wpe-pet:active { cursor: grabbing; }
+  .wpe-pet.dragging { animation: none; transition: none; }
+  .wpe-pet .pet-bubble {
+    position: absolute; bottom: 62px; right: 0; white-space: nowrap;
+    font-size: 12px; color: #d8dee8; padding: 6px 12px; border-radius: 12px;
+    background: var(--glass-dark-bg-strong); border: 1px solid rgba(255,255,255,0.10);
+    opacity: 0; pointer-events: none; transform: translateY(4px);
+    transition: opacity var(--dur-quick) var(--spring-smooth), transform var(--dur-quick) var(--spring-smooth);
+  }
+  .wpe-pet:hover .pet-bubble { opacity: 1; transform: translateY(0); }
+  @keyframes pet-bob {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-7px) rotate(3deg); }
+  }
+  /* ---- 桌宠生命体征 ---- */
+  .wpe-pet svg { display: block; overflow: visible; }
+  .wpe-pet .pet-tail { transform-origin: 48px 36px; animation: tail-wag 3.4s ease-in-out infinite; }
+  @keyframes tail-wag { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-9deg); } }
+  .wpe-pet .pet-eye { transform-origin: 19px 33px; animation: pet-blink 4.8s infinite; }
+  @keyframes pet-blink { 0%, 91%, 100% { transform: scaleY(1); } 94%, 97% { transform: scaleY(.08); } }
+  .wpe-pet .pet-bubbles circle { opacity: 0; }
+  /* 干活中：快速摆尾 + 身体游动 + 吐泡泡 */
+  .wpe-pet.working { animation: pet-swim 1s ease-in-out infinite; }
+  @keyframes pet-swim { 0%,100% { transform: rotate(-5deg) translateY(0); } 50% { transform: rotate(5deg) translateY(-4px); } }
+  .wpe-pet.working .pet-tail { animation-duration: .55s; }
+  .wpe-pet.working .pet-bubbles circle { animation: bubble-rise 1.3s ease-out infinite; }
+  .wpe-pet.working .pet-bubbles circle:nth-child(2) { animation-delay: .35s; }
+  .wpe-pet.working .pet-bubbles circle:nth-child(3) { animation-delay: .7s; }
+  @keyframes bubble-rise {
+    0% { opacity: 0; transform: translateY(6px) scale(.5); }
+    30% { opacity: .95; }
+    100% { opacity: 0; transform: translateY(-9px) scale(1.15); }
+  }
+  /* 完成：开心双跳；失败：垂头 */
+  .wpe-pet.happy { animation: pet-jump .55s cubic-bezier(.34,1.56,.64,1) 2; }
+  @keyframes pet-jump { 0%,100% { transform: translateY(0); } 45% { transform: translateY(-14px) rotate(4deg); } }
+  .wpe-pet.sad { filter: grayscale(.45); transform: rotate(10deg) translateY(3px); }
+  .wpe-pet.sad .pet-mouth { d: path("M13 42 Q16 39 20 41"); }
+  @media (prefers-reduced-motion: reduce) { .wpe-pet, .wpe-pet * { animation: none !important; } }
+  /* AI 面板打开时，默认位置的鲸鱼自动让到面板左侧（用户拖过的位置是行内样式，不受影响） */
+  body:has(.ai-panel:not(.hidden)) .wpe-pet { right: 380px; }
+</style>
+</head>
+<body>
+  <header class="shell-top">
+    <span class="shell-brand">WPE</span>
+    <div class="tabs" id="tabs"></div>
+    <button class="tab-add" id="tab-add" title="新建文档">＋</button>
+    <button class="ai-toggle" id="ai-toggle" title="AI 助手">🤖 AI</button>
+  </header>
+  <div class="content-row">
+    <main class="frames" id="frames"></main>
+    <aside class="ai-panel hidden" id="ai-panel">
+      <div class="ai-head">
+        <span id="ai-title">🐳 AI 助手</span>
+        <select id="ai-engine" title="引擎（一般不用管）：自动=按任务智能选择；极速=轻量快答；Claude=最强模型（用 Anthropic 额度）">
+          <option value="auto">引擎：自动</option>
+          <option value="fast">引擎：极速</option>
+          <option value="claude">引擎：Claude</option>
+        </select>
+        <button id="ai-new" title="清空上下文开始新对话">新对话</button>
+        <button id="ai-close" title="收起">×</button>
+      </div>
+      <div class="ai-doc" id="ai-doc">当前文档：无</div>
+      <div class="ai-log" id="ai-log">
+        <div class="ai-msg ai">你好！我能直接操作当前打开的文档：改写、纠错、填表、汇总、转格式都可以。切到某个文档标签，然后告诉我要做什么。</div>
+      </div>
+      <div class="ai-input-row">
+        <textarea id="ai-input" rows="3" placeholder="例如：把日期改成今天 / 帮我把这个表填了 / 翻译成英文 / 把第3页标题改成…"></textarea>
+        <button id="ai-send">发送</button>
+      </div>
+    </aside>
+  </div>
+  <div class="wpe-pet" id="wpe-pet" title="">
+    <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
+      <defs>
+        <linearGradient id="pet-body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#79bcff"/><stop offset="1" stop-color="#3f7dff"/>
+        </linearGradient>
+      </defs>
+      <g class="pet-bubbles">
+        <circle cx="24" cy="16" r="2.2" fill="#9fd0ff"/>
+        <circle cx="30" cy="12" r="1.6" fill="#c3e2ff"/>
+        <circle cx="19" cy="11" r="1.3" fill="#c3e2ff"/>
+      </g>
+      <g class="pet-tail">
+        <path d="M48 34 Q58 26 60 18 Q61 30 54 38 Q61 40 62 48 Q52 46 46 40 Z" fill="#4f8fff"/>
+      </g>
+      <ellipse cx="30" cy="37" rx="23" ry="16.5" fill="url(#pet-body)"/>
+      <path d="M9 42 Q30 56 51 41 Q42 53 30 53 Q17 53 9 42 Z" fill="#d9eaff" opacity=".92"/>
+      <path d="M26 49 Q30 53 36 51 Q31 56 25 53 Z" fill="#4f8fff"/>
+      <g class="pet-eye">
+        <circle cx="19" cy="33" r="3.4" fill="#10203c"/>
+        <circle cx="20.2" cy="31.8" r="1.1" fill="#fff"/>
+      </g>
+      <path class="pet-mouth" d="M13 40 Q16 43 20 41" stroke="#10203c" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <circle cx="13.5" cy="37" r="2" fill="#ff9db0" opacity=".55"/>
+    </svg>
+    <span class="pet-bubble">AI 助手 · 点我</span>
+  </div>
+  <script src="/static/ui.js"></script>
+  <script src="/static/shell.js"></script>
+</body>
+</html>

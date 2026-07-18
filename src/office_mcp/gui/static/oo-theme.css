@@ -1,0 +1,264 @@
+/* WPE — 给 ONLYOFFICE 编辑器内层界面注入 macOS 26/27 皮肤。
+   纯覆盖引擎的 CSS 变量主题系统 + 少量结构微调，不改任何引擎文件。
+   目标：把"平灰工具栏 + 浑浊蓝灰强调色 + 2px 尖角 + Windows 字体"改成
+   "干净浅灰 + macOS 蓝 + 圆角 + 苹方/SF"。 */
+
+/* ---------- 浅色（:root 默认） ---------- */
+:root {
+  /* 字体：整个编辑器 UI 换成 macOS 系统字 */
+  --font-family-base: -apple-system, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif !important;
+
+  /* 背景：工具栏/面板/状态栏 —— 干净的 macOS 浅灰，去掉脏灰 */
+  --background-toolbar: #f4f5f7 !important;
+  --background-toolbar-additional: #eceef1 !important;
+  --background-pane: #f0f1f4 !important;
+  --background-normal: #ffffff !important;
+  --background-contrast-popover: #ffffff !important;
+
+  /* 强调色：浑浊蓝灰 → macOS 蓝 */
+  --background-accent-button: #0a84ff !important;
+  --background-primary-dialog-button: #0a84ff !important;
+  --highlight-header-button-hover: rgba(255,255,255,0.14) !important;
+  --highlight-header-button-pressed: rgba(255,255,255,0.22) !important;
+
+  /* 悬停/按下：柔和的浅蓝灰，替代死灰 */
+  --highlight-button-hover: #e4e8ee !important;
+  --highlight-button-pressed: #d3dae4 !important;
+  --highlight-toolbar-button-hover: #e4e8ee !important;
+  --highlight-toolbar-button-pressed: #d3dae4 !important;
+
+  /* 边框：更淡 */
+  --border-toolbar: #e2e5ea !important;
+  --border-divider: #e6e8ec !important;
+  --border-regular-control: #d3d7dd !important;
+  --border-control-focus: #0a84ff !important;
+
+  /* 圆角：2px 尖角 → macOS 圆角（按钮/菜单/输入框/对话框） */
+  --border-radius-button-base: 7px !important;
+  --border-radius-button-normal: 7px !important;
+  --border-radius-button-small: 6px !important;
+  --border-radius-button-toolbar: 7px !important;
+  --border-radius-button-category: 7px !important;
+  --border-radius-dropdown-menu: 12px !important;
+  --border-radius-form-control: 8px !important;
+  --border-radius-checkbox: 5px !important;
+  --border-radius-dataview-item: 7px !important;
+
+  /* 顶部彩色标题条：Word 蓝灰/表格绿/PPT 橙统一压成中性深色，不再花 */
+  --toolbar-header-document: #2b3440 !important;
+  --toolbar-header-spreadsheet: #2b3440 !important;
+  --toolbar-header-presentation: #2b3440 !important;
+  --toolbar-header-pdf: #2b3440 !important;
+  --toolbar-header-visio: #2b3440 !important;
+
+  /* 画布外围底色：更中性 */
+  --canvas-background: #e9ebee !important;
+  --canvas-page-border: #d6d9de !important;
+  --canvas-content-background: #ffffff !important;
+
+  --text-normal: rgba(0,0,0,0.82) !important;
+}
+
+/* ---------- 深色（.theme-type-dark / .theme-dark）：色值对齐外壳 glass 令牌 ---------- */
+.theme-type-dark, .theme-dark {
+  --background-toolbar: #181d26 !important;          /* = 外壳 --glass-dark-bg-strong 的实色 */
+  --background-toolbar-additional: #1c222c !important;
+  --background-pane: #161b23 !important;
+  --background-normal: #1c222c !important;
+  --background-contrast-popover: #222834 !important;
+
+  --background-accent-button: #0a84ff !important;
+  --background-primary-dialog-button: #0a84ff !important;
+
+  --highlight-button-hover: #2d3540 !important;
+  --highlight-button-pressed: #39424f !important;
+  --highlight-toolbar-button-hover: #2d3540 !important;
+  --highlight-toolbar-button-pressed: #39424f !important;
+
+  --border-toolbar: #2c333d !important;
+  --border-divider: #2a313b !important;
+  --border-control-focus: #0a84ff !important;
+
+  --toolbar-header-document: #171b21 !important;
+  --toolbar-header-spreadsheet: #171b21 !important;
+  --toolbar-header-presentation: #171b21 !important;
+  --toolbar-header-pdf: #171b21 !important;
+
+  --canvas-background: #14171c !important;
+  --canvas-page-border: #333b45 !important;
+
+  --text-normal: rgba(255,255,255,0.86) !important;
+}
+
+/* ---------- 直接规则（变量覆盖不到的地方，直接强制） ---------- */
+/* 字体：整个编辑器 UI 换成 macOS 系统字（Segoe UI → 苹方/SF，去 Windows 味） */
+body, button, input, select, textarea, a, span, div, td, li,
+.toolbar, .btn-toolbar, .combobox, .dropdown-menu, .asc-window,
+.form-control, .input-field, .menu-item, .ribtab {
+  font-family: -apple-system, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif !important;
+}
+
+/* 工具栏按钮圆角（引擎用 4px 硬值/别的变量，直接盖） */
+.btn-toolbar, .btn-toolbar > .btn, .btn-group > .btn,
+.button-normal-icon, .btn-category {
+  border-radius: 6px !important;
+}
+.combobox, .input-group, .dropdown-toggle, .form-control, .input-field {
+  border-radius: 7px !important;
+}
+
+/* ---------- 结构微调（保守，不动布局，只软化观感） ---------- */
+/* 顶部标签（文件/开始/插入…）：选中态更 macOS */
+.toolbar .tabs > li.active > a,
+#toolbar .ribtab.active a { font-weight: 600 !important; }
+
+/* 工具栏按钮：hover 有过渡，不生硬 */
+.btn-toolbar, .toolbar .btn-toolbar {
+  transition: background-color .12s ease, box-shadow .12s ease !important;
+}
+
+/* 下拉菜单/弹窗：更强的圆角 + 柔和阴影，像 macOS 菜单 */
+.dropdown-menu, .asc-window {
+  border-radius: 12px !important;
+  box-shadow: 0 10px 34px rgba(0,0,0,.22), 0 2px 8px rgba(0,0,0,.10) !important;
+}
+
+/* 主按钮（accent）：胶囊感 + 无边框 */
+.primary, .btn.primary {
+  border-radius: 8px !important;
+}
+
+/* ---------- "文件 → 下载为" 面板：Win8 色块 → macOS 卡片 ---------- */
+.btn-doc-format {
+  background: #ffffff !important;
+  border: 1px solid #e4e7ec !important;
+  border-radius: 16px !important;
+  padding: 12px !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.05) !important;
+  transition: transform .16s ease, box-shadow .16s ease !important;
+}
+.btn-doc-format:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 8px 22px rgba(0,0,0,.13) !important;
+  border-color: #d0d6de !important;
+}
+.btn-doc-format:active { transform: translateY(0) scale(0.98); }
+/* 图标本体：弃用引擎的 SVG 贴图，改为与"新建"页同风格的圆角色块 + 白字标签 */
+.btn-doc-format [class*="svg-format-"] {
+  background-image: none !important;
+  border-radius: 13px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 1px 2px rgba(0,0,0,.10);
+}
+.btn-doc-format [class*="svg-format-"]::before {
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: .4px;
+  font-family: -apple-system, "SF Pro Text", "PingFang SC", sans-serif;
+}
+/* Word 家族：蓝 */
+.svg-format-docx, .svg-format-docm, .svg-format-docxf, .svg-format-dotx, .svg-format-dotm, .svg-format-oform { background-color: #4569e8 !important; }
+.svg-format-docx::before { content: "DOCX"; }
+.svg-format-docm::before { content: "DOCM"; }
+.svg-format-docxf::before { content: "DOCXF"; font-size: 11px; }
+.svg-format-dotx::before { content: "DOTX"; }
+.svg-format-dotm::before { content: "DOTM"; }
+.svg-format-oform::before { content: "OFORM"; font-size: 11px; }
+/* PDF 家族：红 */
+.svg-format-pdf, .svg-format-pdfa, .svg-format-djvu, .svg-format-xps { background-color: #e0484e !important; }
+.svg-format-pdf::before { content: "PDF"; font-size: 15px; }
+.svg-format-pdfa::before { content: "PDF/A"; }
+.svg-format-djvu::before { content: "DJVU"; }
+.svg-format-xps::before { content: "XPS"; font-size: 15px; }
+/* OpenDocument 家族：青 */
+.svg-format-odt, .svg-format-ott, .svg-format-fodt { background-color: #2e9e8f !important; }
+.svg-format-odt::before { content: "ODT"; font-size: 15px; }
+.svg-format-ott::before { content: "OTT"; font-size: 15px; }
+.svg-format-fodt::before { content: "FODT"; }
+/* 文本/电子书/网页 */
+.svg-format-rtf { background-color: #7c66dc !important; } .svg-format-rtf::before { content: "RTF"; font-size: 15px; }
+.svg-format-txt { background-color: #8a94a3 !important; } .svg-format-txt::before { content: "TXT"; font-size: 15px; }
+.svg-format-md  { background-color: #455a75 !important; } .svg-format-md::before  { content: "MD"; font-size: 16px; }
+.svg-format-fb2 { background-color: #b7791f !important; } .svg-format-fb2::before { content: "FB2"; font-size: 15px; }
+.svg-format-epub, .svg-format-mobi { background-color: #4c86c2 !important; }
+.svg-format-epub::before { content: "EPUB"; }
+.svg-format-mobi::before { content: "MOBI"; }
+.svg-format-html, .svg-format-mht { background-color: #6aa84f !important; }
+.svg-format-html::before { content: "HTML"; }
+.svg-format-mht::before { content: "MHT"; font-size: 15px; }
+/* 图片 */
+.svg-format-jpg { background-color: #7e6bd9 !important; } .svg-format-jpg::before { content: "JPG"; font-size: 15px; }
+.svg-format-png { background-color: #d96bd0 !important; } .svg-format-png::before { content: "PNG"; font-size: 15px; }
+/* Excel/PPT 家族（表格/演示编辑器的下载面板）：绿 / 橙 */
+.svg-format-xlsx, .svg-format-xlsm, .svg-format-xltx, .svg-format-xltm, .svg-format-xlsb { background-color: #34a853 !important; }
+.svg-format-xlsx::before { content: "XLSX"; }
+.svg-format-xlsm::before { content: "XLSM"; }
+.svg-format-xltx::before { content: "XLTX"; }
+.svg-format-xltm::before { content: "XLTM"; }
+.svg-format-xlsb::before { content: "XLSB"; }
+.svg-format-ods, .svg-format-ots { background-color: #2e9e8f !important; }
+.svg-format-ods::before { content: "ODS"; font-size: 15px; }
+.svg-format-ots::before { content: "OTS"; font-size: 15px; }
+.svg-format-csv { background-color: #6aa84f !important; } .svg-format-csv::before { content: "CSV"; font-size: 15px; }
+.svg-format-pptx, .svg-format-pptm, .svg-format-ppsx, .svg-format-ppsm, .svg-format-potx, .svg-format-potm { background-color: #f28c3b !important; }
+.svg-format-pptx::before { content: "PPTX"; }
+.svg-format-pptm::before { content: "PPTM"; }
+.svg-format-ppsx::before { content: "PPSX"; }
+.svg-format-ppsm::before { content: "PPSM"; }
+.svg-format-potx::before { content: "POTX"; }
+.svg-format-potm::before { content: "POTM"; }
+.svg-format-odp, .svg-format-otp { background-color: #2e9e8f !important; }
+.svg-format-odp::before { content: "ODP"; font-size: 15px; }
+.svg-format-otp::before { content: "OTP"; font-size: 15px; }
+.theme-type-dark .btn-doc-format, .theme-dark .btn-doc-format {
+  background: #262c35 !important;
+  border-color: #323a45 !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.3) !important;
+}
+.theme-type-dark .btn-doc-format:hover, .theme-dark .btn-doc-format:hover {
+  box-shadow: 0 8px 22px rgba(0,0,0,.45) !important;
+  border-color: #3e4854 !important;
+}
+/* 左侧文件菜单列表项：更 macOS 的选中与悬停 */
+.panel-menu .list-item, #file-menu-panel .list-item {
+  border-radius: 9px !important;
+  margin: 1px 8px !important;
+  transition: background .12s ease !important;
+}
+
+/* ---------- 功能区标签行（文件/开始/插入…）：macOS 分段感 ---------- */
+.toolbar .tabs > ul > li > a, .ribtab a {
+  border-radius: 8px !important;
+  padding: 3px 10px !important;
+  transition: background .14s ease, color .14s ease !important;
+}
+.toolbar .tabs > ul > li > a:hover, .ribtab a:hover {
+  background: rgba(127, 152, 190, 0.14) !important;
+}
+.toolbar .tabs > ul > li.active > a, .ribtab.active a {
+  background: rgba(10, 132, 255, 0.16) !important;
+  color: #4ba0ff !important;
+}
+
+/* ---------- 滚动条：细圆角，与外壳一致 ---------- */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(127, 140, 160, 0.38);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(127, 140, 160, 0.62); border: 2px solid transparent; background-clip: content-box; }
+
+/* ---------- 状态栏：轻玻璃 ---------- */
+.statusbar, #statusbar {
+  border-top: 1px solid rgba(127, 140, 160, 0.18) !important;
+}
+
+/* 工具栏图标行按钮统一悬停节奏 */
+.btn-toolbar { transition: background-color .13s ease, transform .13s ease !important; }
+.btn-toolbar:active { transform: scale(.94); }

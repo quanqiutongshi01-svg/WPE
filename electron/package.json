@@ -1,0 +1,33 @@
+{
+  "name": "wpe-shell",
+  "version": "0.3.0",
+  "description": "WPE 桌面壳（Electron）",
+  "main": "main.js",
+  "license": "AGPL-3.0",
+  "scripts": {
+    "start": "electron .",
+    "build:mac": "electron-builder --mac --dir"
+  },
+  "devDependencies": {
+    "electron": "^43.1.1",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.leo.wpe",
+    "productName": "WPE",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js"],
+    "mac": {
+      "icon": "../assets/icon/WPE.icns",
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "extendInfo": { "CFBundleDevelopmentRegion": "zh_CN" },
+      "fileAssociations": [
+        { "ext": ["docx", "doc"], "name": "Word 文档", "role": "Editor" },
+        { "ext": ["xlsx", "xls"], "name": "Excel 表格", "role": "Editor" },
+        { "ext": ["pptx", "ppt"], "name": "PPT 演示", "role": "Editor" },
+        { "ext": ["pdf"], "name": "PDF 文档", "role": "Viewer" }
+      ]
+    }
+  }
+}

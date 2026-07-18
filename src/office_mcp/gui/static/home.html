@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首页 — WPE</title>
+<link rel="stylesheet" href="/static/glass.css">
+<link rel="stylesheet" href="/static/ui.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-slogan">Word · PPT · Excel · PDF<br>永久免费 · 无广告 · 无会员</div>
+    </div>
+    <nav>
+      <button class="nav-item active" data-view="home"><span data-icon="home" data-icon-size="18"></span>首页</button>
+      <button class="nav-item" data-view="new"><span data-icon="plus" data-icon-size="18"></span>新建</button>
+      <button class="nav-item" data-view="settings"><span data-icon="gear" data-icon-size="18"></span>设置</button>
+    </nav>
+    <div class="sidebar-foot">AI 已接入（MCP）· 28 个工具<br><a id="about-link">关于 WPE</a></div>
+  </aside>
+
+  <main class="main">
+    <!-- 首页 -->
+    <section id="view-home" class="view active">
+      <div class="greet" id="greet"></div>
+      <div class="view-head">
+        <div class="search-box">
+          <span data-icon="search" data-icon-size="16" class="search-ic"></span>
+          <input type="text" id="search" placeholder="搜索文档名或路径…">
+        </div>
+        <div class="filter-tabs" id="filter-tabs">
+          <button class="ftab active" data-ext="">全部</button>
+          <button class="ftab" data-ext="docx,doc">Word</button>
+          <button class="ftab" data-ext="xlsx,xls">Excel</button>
+          <button class="ftab" data-ext="pptx,ppt">PPT</button>
+          <button class="ftab" data-ext="pdf">PDF</button>
+        </div>
+        <div class="view-toggle" id="view-toggle">
+          <button class="vtoggle active" data-mode="list" title="列表" data-icon="list" data-icon-size="17"></button>
+          <button class="vtoggle" data-mode="grid" title="网格" data-icon="grid" data-icon-size="17"></button>
+        </div>
+        <button class="btn primary" id="btn-open"><span data-icon="open" data-icon-size="16"></span>打开</button>
+      </div>
+      <div id="recent-list" class="recent-list"></div>
+    </section>
+
+    <!-- 新建 -->
+    <section id="view-new" class="view">
+      <div class="view-head"><h1>新建文档</h1></div>
+      <div class="field">
+        <label>文档名称（可留空，自动命名）</label>
+        <input type="text" id="new-name" placeholder="例如：项目周报">
+      </div>
+      <div class="cards">
+        <button class="doc-card" data-kind="word"><span class="dc-ic" data-ext="docx"></span><span>Word 文档</span><small>.docx</small></button>
+        <button class="doc-card" data-kind="excel"><span class="dc-ic" data-ext="xlsx"></span><span>Excel 表格</span><small>.xlsx</small></button>
+        <button class="doc-card" data-kind="ppt"><span class="dc-ic" data-ext="pptx"></span><span>PPT 演示</span><small>.pptx</small></button>
+        <button class="doc-card" data-kind="pdf"><span class="dc-ic" data-ext="pdf"></span><span>PDF 文档</span><small>.pdf</small></button>
+      </div>
+      <p class="hint" id="new-dir-hint"></p>
+    </section>
+
+    <!-- 设置 -->
+    <section id="view-settings" class="view">
+      <div class="view-head"><h1>设置</h1></div>
+      <div class="field" style="max-width:520px">
+        <label>新建文档保存目录</label>
+        <input type="text" id="set-dir">
+      </div>
+      <div class="field" style="max-width:200px">
+        <label>自动保存间隔（秒，0 = 关闭）</label>
+        <input type="number" id="set-autosave" min="0" max="600">
+      </div>
+      <div class="field" style="max-width:220px">
+        <label>外观</label>
+        <select id="set-dark">
+          <option value="auto">跟随系统</option>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+        </select>
+      </div>
+      <div class="field" style="max-width:520px">
+        <label>DeepSeek API Key（🐳 AI 助手用，存储在本机 ~/.wpe）</label>
+        <input type="password" id="set-dskey" placeholder="sk-…" autocomplete="off">
+      </div>
+      <button class="btn primary" id="btn-save-settings">保存设置</button>
+
+      <div class="settings-divider"></div>
+      <h2 class="settings-sub">软件更新</h2>
+      <p class="hint" id="update-info">当前版本：加载中…</p>
+      <button class="btn" id="btn-check-update">检查更新</button>
+      <button class="btn primary hidden" id="btn-do-update">下载并安装</button>
+      <button class="btn primary hidden" id="btn-relaunch">重启生效</button>
+
+      <div class="settings-divider"></div>
+      <h2 class="settings-sub">问题反馈</h2>
+      <p class="hint">遇到问题点这里，最新运行日志会自动发给 Leo（含出错原因，不含文档内容）。</p>
+      <button class="btn" id="btn-report-log">上传日志求助</button>
+
+      <div class="settings-divider"></div>
+      <h2 class="settings-sub">备份与缓存</h2>
+      <p class="hint" id="backup-info">加载中…</p>
+      <button class="btn" id="btn-open-backups"><span data-icon="folder" data-icon-size="15"></span>打开备份文件夹</button>
+      <button class="btn" id="btn-clear-cache"><span data-icon="broom" data-icon-size="15"></span>清理缓存（免费）</button>
+    </section>
+  </main>
+</div>
+
+<div id="about-modal" class="modal hidden">
+  <div class="modal-card">
+    <h2>WPE <span style="font-size:13px;color:#8a94a3;font-weight:400">v0.4</span></h2>
+    <p class="hint" style="margin:10px 0">Word · PPT · Excel · PDF — 永久免费 · 无广告 · 无会员</p>
+    <p style="font-size:13px;line-height:1.8">
+      本应用是修改版软件，基于 Ascensio System SIA 的 <b>ONLYOFFICE®</b> 开源文档引擎（AGPL-3.0）构建；
+      PDF 阅读与批注由 Mozilla <b>PDF.js</b>（Apache-2.0）提供；集成层参考 onlyoffice-web-comp（AGPL-3.0）；
+      文档处理另使用 PyMuPDF、pdf2docx（AGPL-3.0）、RapidOCR（Apache-2.0）等开源项目。
+      本应用整体以 AGPL-3.0 授权，源码随分发提供。ONLYOFFICE 是 Ascensio System SIA 的商标，本项目与其无从属关系。
+    </p>
+    <button class="btn primary" id="about-close" style="margin-top:14px">知道了</button>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden">
+  <span id="toast-msg"></span>
+  <span id="toast-actions"></span>
+  <button id="toast-close" title="关闭">×</button>
+</div>
+
+<script src="/static/ui.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
