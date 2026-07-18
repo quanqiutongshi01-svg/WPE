@@ -4,12 +4,16 @@
 const { app, BrowserWindow, Menu, ShareMenu, clipboard, dialog, ipcMain, shell } = require("electron");
 const { pathToFileURL } = require("url");
 
-// GPU 加速开关：尽量榨出 canvas 重绘/滚动的帧率（对网页引擎有帮助，但追不平原生）
-app.commandLine.appendSwitch("ignore-gpu-blocklist");
-app.commandLine.appendSwitch("enable-gpu-rasterization");
-app.commandLine.appendSwitch("enable-zero-copy");
-app.commandLine.appendSwitch("enable-features", "CanvasOopRasterization,Vulkan");
-app.commandLine.appendSwitch("canvas-msaa-sample-count", "0");
+// GPU 加速开关：只在 macOS 上开（实测安全）。
+// Windows 上强制 Vulkan/绕过驱动黑名单会在部分核显驱动上导致整窗白屏——Windows 用
+// Chromium 默认策略；显卡驱动实在有问题时用包里的"白屏修复启动.bat"（--disable-gpu）。
+if (process.platform === "darwin") {
+  app.commandLine.appendSwitch("ignore-gpu-blocklist");
+  app.commandLine.appendSwitch("enable-gpu-rasterization");
+  app.commandLine.appendSwitch("enable-zero-copy");
+  app.commandLine.appendSwitch("enable-features", "CanvasOopRasterization,Vulkan");
+  app.commandLine.appendSwitch("canvas-msaa-sample-count", "0");
+}
 const { spawn } = require("child_process");
 const net = require("net");
 const path = require("path");
@@ -228,6 +232,13 @@ async function createWindow() {
       backgroundThrottling: false,       // 不因窗口失焦降帧
     },
   });
+  // 渲染层诊断进日志：白屏/崩溃/前端报错都能在日志里看到
+  mainWindow.webContents.on("render-process-gone", (_e, d) => log(`[渲染] 进程崩溃: ${d.reason}`));
+  mainWindow.webContents.on("did-fail-load", (_e, code, desc, url) => log(`[渲染] 加载失败 ${code} ${desc} ${url}`));
+  mainWindow.webContents.on("console-message", (_e, level, msg, line, src) => {
+    if (level >= 2) log(`[渲染] ${String(msg).slice(0, 300)} (${src}:${line})`);
+  });
+  mainWindow.webContents.on("did-finish-load", () => log("[渲染] 页面加载完成"));
   await mainWindow.loadURL(`http://127.0.0.1:${serverPort}/`);
   pendingOpens.splice(0).forEach((p) => mainWindow.webContents.send("wpe-open", p));
 }
