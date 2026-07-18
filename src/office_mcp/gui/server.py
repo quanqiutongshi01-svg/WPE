@@ -47,7 +47,7 @@ if VENDOR_PACKAGES.exists():
 
 def _load_recent() -> list[dict]:
     try:
-        return json.loads(RECENT_FILE.read_text("utf-8"))
+        return json.loads(RECENT_FILE.read_text("utf-8-sig"))
     except (OSError, ValueError):
         return []
 
@@ -751,7 +751,7 @@ DEFAULT_SETTINGS = {
 
 def _load_settings() -> dict:
     try:
-        return {**DEFAULT_SETTINGS, **json.loads(SETTINGS_FILE.read_text("utf-8"))}
+        return {**DEFAULT_SETTINGS, **json.loads(SETTINGS_FILE.read_text("utf-8-sig"))}
     except (OSError, ValueError):
         return dict(DEFAULT_SETTINGS)
 
