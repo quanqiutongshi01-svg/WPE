@@ -15,14 +15,8 @@ import json
 import os
 from pathlib import Path
 
-import shutil as _sw
+from .claude_runtime import CONFIG_DIR, find_claude, seed_skills
 
-CLAUDE_BIN = (
-    "/Users/leo/.local/bin/claude"
-    if Path("/Users/leo/.local/bin/claude").exists()
-    else (_sw.which("claude") or "claude")
-)
-CONFIG_DIR = Path.home() / ".wpe" / "claude-ds"
 DS_ANTHROPIC_URL = "https://api.deepseek.com/anthropic"
 MODEL = "deepseek-chat"
 TIMEOUT = 600
@@ -59,10 +53,21 @@ def _step_label(tool_name: str) -> str:
 
 async def run_dsagent_events(prompt: str, doc_path: str, session_id: str, api_key: str):
     """流式执行：逐行解析 claude stream-json，产出 step/done 事件（契约同 run_deepseek_events）。"""
-    if not Path(CLAUDE_BIN).exists():
+    claude_bin = find_claude()
+    if not claude_bin:
         yield {"type": "done", "ok": False, "message": "未找到 claude CLI（DS智能体依赖 Claude Code）"}
         return
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    seed_skills()  # 便携版：首次把内置官方技能播种到 CONFIG_DIR/skills
+
+    # 便携版用内置 Python 跑技能脚本（都在 sys.path 里），开发机用 uv 临时装依赖
+    portable_py = os.environ.get("WPE_PORTABLE_PY")
+    skill_hint = (
+        f"运行技能脚本用 `\"{portable_py}\" 脚本.py`（依赖已内置）。"
+        if portable_py else
+        "运行技能脚本时若系统 python3 缺库，用 "
+        "`/Users/leo/.local/bin/uv run --with python-pptx,python-docx,openpyxl,pillow python 脚本`。"
+    )
 
     context = (
         f"当前在 WPE 中打开的文档：{doc_path}\n\n任务：{prompt}\n\n"
@@ -71,14 +76,12 @@ async def run_dsagent_events(prompt: str, doc_path: str, session_id: str, api_ke
     full = context + (
         "简单读写用 office-mcp 工具（填表空位优先 docx_replace_text 精准替换，"
         "不要整格覆盖；改后用 read 复核）。复杂的文档制作/精排版/美化任务，"
-        "优先用你已安装的 docx/pptx/xlsx/pdf 技能（Skill 工具）。"
-        "运行技能脚本时若系统 python3 缺库，用 "
-        "`/Users/leo/.local/bin/uv run --with python-pptx,python-docx,openpyxl,pillow python 脚本`。"
+        "优先用你已安装的 docx/pptx/xlsx/pdf 技能（Skill 工具）。" + skill_hint +
         "完成后用一两句话汇报并给出产物路径，不要贴大段文档内容。"
     )
 
     cmd = [
-        CLAUDE_BIN, "-p", full,
+        claude_bin, "-p", full,
         "--model", MODEL,
         "--output-format", "stream-json", "--verbose",
         "--mcp-config", _mcp_config(),

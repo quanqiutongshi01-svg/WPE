@@ -237,15 +237,10 @@ async def pick_files(body: dict) -> dict:
     return {"ok": bool(paths), "paths": paths}
 
 
-# ---------- AI 助手（M5）：驱动本机 claude CLI，可用 office-mcp 全部工具 ----------
+# ---------- AI 助手（M5）：驱动本机/内置 claude CLI，可用 office-mcp 全部工具 ----------
 
-import shutil as _shutil_which
+from .claude_runtime import find_claude, seed_skills
 
-CLAUDE_BIN = (
-    "/Users/leo/.local/bin/claude"
-    if Path("/Users/leo/.local/bin/claude").exists()
-    else (_shutil_which.which("claude") or "claude")
-)
 AI_TIMEOUT = 600
 
 
@@ -322,8 +317,10 @@ async def ai_run(body: dict) -> dict:
         if not key:
             return {"ok": False, "message": "未配置 DeepSeek API Key，请到 设置 页填入"}
         return await run_deepseek(prompt, doc_path, session_id, key)
-    if not Path(CLAUDE_BIN).exists():
+    claude_bin = find_claude()
+    if not claude_bin:
         return {"ok": False, "message": "未找到 claude CLI（AI 助手依赖 Claude Code）"}
+    seed_skills()
     full = (
         f"当前在 WPE 中打开的文档：{doc_path}\n\n任务：{prompt}\n\n"
         "请直接完成任务（读取/修改的就是这个文档本身）。简单读写用 office-mcp 工具；"
@@ -332,7 +329,7 @@ async def ai_run(body: dict) -> dict:
         "完成后用一两句话汇报做了什么，不要贴大段文档内容。"
     ) if doc_path else prompt
     cmd = [
-        CLAUDE_BIN, "-p", full,
+        claude_bin, "-p", full,
         "--output-format", "json",
         # 放开官方 Office 技能所需的工具面：Skill 调技能，Read/Write/Edit/Bash 跑技能脚本。
         # 仅 Claude 引擎放开（等同用户本人在终端跑 claude 的权限）；DeepSeek 引擎不放 shell。
@@ -758,9 +755,10 @@ def _load_settings() -> dict:
 
 @app.get("/api/settings")
 async def get_settings() -> dict:
-    # has_claude：前端"自动"引擎据此决定走 DS智能体还是内置 DeepSeek（Windows 上通常没有 claude）
-    has_claude = Path(CLAUDE_BIN).exists() or bool(_shutil_which.which("claude"))
-    return {"ok": True, "has_claude": has_claude, **_load_settings()}
+    # has_claude：前端"自动"引擎据此决定走 DS智能体还是内置 DeepSeek。
+    # Windows 便携版内置 claude.exe 后这里为 True → 复杂任务自动走 DS智能体（官方技能满血）
+    from .claude_runtime import has_claude as _has_claude
+    return {"ok": True, "has_claude": _has_claude(), **_load_settings()}
 
 
 @app.post("/api/settings")
