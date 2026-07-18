@@ -6,3 +6,4 @@ electron/node_modules/
 electron/dist/
 .DS_Store
 uv.lock
+build/icontool/node_modules/
