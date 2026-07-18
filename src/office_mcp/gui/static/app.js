@@ -130,6 +130,17 @@ $("about-close").onclick = () => $("about-modal").classList.add("hidden");
 
 // ---------- 软件更新 & 日志上报 ----------
 let pendingPackUrl = "";
+let notifiedVersion = "";  // 已经弹过提示的版本，避免每次定期检查都重复打扰
+function markUpdateBadge(latest) {
+  // 在"设置"导航项上挂一个红点 + 文案，运行中也能一眼看到有更新
+  const nav = document.querySelector('.nav-item[data-view="settings"]');
+  if (nav && !nav.querySelector(".update-badge")) {
+    const dot = document.createElement("span");
+    dot.className = "update-badge";
+    dot.title = `发现新版本 v${latest}`;
+    nav.appendChild(dot);
+  }
+}
 async function checkUpdate(silent) {
   const info = $("update-info");
   try {
@@ -143,7 +154,12 @@ async function checkUpdate(silent) {
       pendingPackUrl = d.pack_url;
       info.textContent = `当前版本：v${d.current} → 发现新版本 v${d.latest}（更新包 ${d.pack_size_mb}MB）`;
       $("btn-do-update").classList.toggle("hidden", !d.pack_url);
-      if (silent) toast({ ok: true, message: `发现新版本 v${d.latest}，可到 设置 页更新` });
+      markUpdateBadge(d.latest);
+      // 定期检查时只在版本变化时弹一次提示，点提示直接跳到设置页
+      if (silent && notifiedVersion !== d.latest) {
+        notifiedVersion = d.latest;
+        toast({ ok: true, message: `发现新版本 v${d.latest} — 请到"设置"页点"下载并安装"` });
+      }
     } else {
       info.textContent = `当前版本：v${d.current} · 已是最新`;
     }
@@ -169,8 +185,9 @@ $("btn-report-log").onclick = async (e) => {
   if (note === null) return;
   toast(await run(e.target, "/api/log/report", { note }));
 };
-// 启动时静默检查一次（有新版会弹提示）
+// 启动时静默检查一次；之后每 3 小时自动再查——你一发布新版，运行中的 WPE 就会提示
 setTimeout(() => checkUpdate(true), 2500);
+setInterval(() => checkUpdate(true), 3 * 60 * 60 * 1000);
 
 // ---------- 备份管理 ----------
 async function loadBackups() {
